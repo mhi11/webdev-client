@@ -30,6 +30,27 @@ export default function Labs() {
                     Github
                 </a>
             </li>
+            <li>
+                <a
+                    id="wd-github-server"
+                    href="https://github.com/mhi11/webdev-server"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Node Server GitHub Repository
+                </a>
+            </li>
+
+            <li>
+                <a
+                    id="wd-render"
+                    href="https://webdev-server-cl8v.onrender.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Render Server
+                </a>
+            </li>
         </ul>
     </div>
   );
