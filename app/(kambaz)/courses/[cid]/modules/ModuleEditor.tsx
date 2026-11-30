@@ -1,90 +1,99 @@
+"use client";
 
-import { useState } from "react";
-import { FaPlus } from "react-icons/fa";
-import { useParams } from "next/navigation";
-import { useModulesStore } from "../../../store/modulesStore";
-
-export default function ModuleEditor() {
-  const { cid } = useParams();
-  const [show, setShow] = useState(false);
-  const [moduleName, setModuleName] = useState("");
-
-  const addModule = useModulesStore(
-    (state) => state.addModule
-  );
+export default function ModuleEditor({
+  show,
+  handleClose,
+  moduleName,
+  setModuleName,
+  addModule,
+}: {
+  show: boolean;
+  handleClose: () => void;
+  moduleName: string;
+  setModuleName: (name: string) => void;
+  addModule: () => Promise<void>;
+}) {
+  if (!show) return null;
 
   return (
-    <>
-      <button
-        type="button"
-        className="inline-flex items-center gap-1 rounded border border-red-600 bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
-        id="wd-add-module-btn"
-        onClick={() => setShow(true)}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      onClick={handleClose}
+    >
+      <div
+        id="wd-add-module-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="wd-module-editor-title"
+        className="w-full max-w-lg rounded-lg bg-white shadow-xl"
+        onClick={(e) => e.stopPropagation()}
       >
-        <FaPlus /> Module
-      </button>
+        <div className="flex items-center justify-between border-b p-4">
+          <h3
+            id="wd-module-editor-title"
+            className="text-xl font-semibold"
+          >
+            Add Module
+          </h3>
 
-      {show && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          id="wd-add-module-dialog"
-        >
-          <div className="w-full max-w-md rounded-lg bg-white shadow-lg">
-            <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
-              <h3 className="m-0 text-lg font-semibold">
-                Add Module
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShow(false)}
-                className="text-2xl leading-none text-neutral-500"
-                aria-label="Close"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="px-4 py-3">
-              <input
-                className="w-full rounded border border-neutral-300 px-3 py-1.5"
-                value={moduleName}
-                onChange={(e) => setModuleName(e.target.value)}
-                id="wd-add-module-name"
-                placeholder="Module name"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-neutral-200 px-4 py-3">
-              <button
-                type="button"
-                onClick={() => setShow(false)}
-                className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
-                id="wd-add-module-cancel"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!moduleName.trim()) return;
-
-                  addModule({
-                    name: moduleName.trim(),
-                    course: String(cid),
-                  });
-
-                  setModuleName("");
-                  setShow(false);
-                }}
-                className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
-                id="wd-add-module-submit"
-              >
-                Add Module
-              </button>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Close dialog"
+            className="text-2xl text-neutral-500"
+          >
+            &times;
+          </button>
         </div>
-      )}
-    </>
+
+        <div className="p-4">
+          <label
+            htmlFor="wd-module-name"
+            className="mb-2 block font-medium"
+          >
+            Module Name
+          </label>
+
+          <input
+            id="wd-module-name"
+            className="w-full rounded border border-neutral-300 p-2"
+            value={moduleName}
+            autoFocus
+            onChange={(e) =>
+              setModuleName(e.target.value)
+            }
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                void addModule();
+              }
+
+              if (e.key === "Escape") {
+                handleClose();
+              }
+            }}
+          />
+        </div>
+
+        <div className="flex justify-end gap-2 border-t p-4">
+          <button
+            type="button"
+            onClick={handleClose}
+            className="rounded border border-neutral-300 bg-neutral-100 px-4 py-2"
+          >
+            Cancel
+          </button>
+
+          <button
+            id="wd-add-module"
+            type="button"
+            onClick={() => void addModule()}
+            disabled={!moduleName.trim()}
+            className="rounded bg-red-600 px-4 py-2 font-medium text-white disabled:opacity-50"
+          >
+            Add Module
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

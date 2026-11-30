@@ -1,44 +1,48 @@
-
 "use client";
 
 import { create } from "zustand";
-import enrollmentsJson from "../database/enrollments.json";
 
-export type Enrollment = (typeof enrollmentsJson)[number];
+export type Enrollment = {
+  _id: string;
+  user: string;
+  course: string;
+};
 
 type EnrollmentsStore = {
   enrollments: Enrollment[];
 
-  enroll: (userId: string, courseId: string) => void;
+  setEnrollments: (
+    enrollments: Enrollment[]
+  ) => void;
 
-  unenroll: (userId: string, courseId: string) => void;
+  enroll: (enrollment: Enrollment) => void;
+
+  unenroll: (
+    userId: string,
+    courseId: string
+  ) => void;
 };
 
 export const useEnrollmentsStore =
   create<EnrollmentsStore>((set) => ({
-    enrollments: enrollmentsJson,
+    enrollments: [],
 
-    enroll: (userId, courseId) =>
-      set((state) => {
-        const alreadyEnrolled = state.enrollments.some(
-          (e) =>
-            e.user === userId &&
-            e.course === courseId
-        );
+    setEnrollments: (enrollments) =>
+      set({ enrollments }),
 
-        if (alreadyEnrolled) return state;
-
-        return {
-          enrollments: [
-            ...state.enrollments,
-            {
-              _id: crypto.randomUUID(),
-              user: userId,
-              course: courseId,
-            },
-          ],
-        };
-      }),
+    enroll: (enrollment) =>
+      set((state) => ({
+        enrollments: [
+          ...state.enrollments.filter(
+            (e) =>
+              !(
+                e.user === enrollment.user &&
+                e.course === enrollment.course
+              )
+          ),
+          enrollment,
+        ],
+      })),
 
     unenroll: (userId, courseId) =>
       set((state) => ({

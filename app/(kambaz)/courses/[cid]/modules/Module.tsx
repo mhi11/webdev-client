@@ -1,55 +1,92 @@
+"use client";
 
+import { useState } from "react";
+import { BsGripVertical } from "react-icons/bs";
+import { FaCaretDown } from "react-icons/fa";
+import { IoDocumentTextOutline } from "react-icons/io5";
 import type { CourseModule } from "../../../store/modulesStore";
-import { useModulesStore } from "../../../store/modulesStore";
 import ModuleControlButtons from "./ModuleControlButtons";
-import Lesson from "./Lesson";
 
 export default function Module({
   module,
+  deleteModule,
+  editModule,
+  updateModule,
 }: {
   module: CourseModule;
+  deleteModule: (moduleId: string) => Promise<void>;
+  editModule: (moduleId: string) => void;
+  updateModule: (module: CourseModule) => Promise<void>;
 }) {
-  const updateModule = useModulesStore(
-    (state) => state.updateModule
-  );
+  const [moduleName, setModuleName] = useState(module.name);
+
+  const saveModule = async () => {
+    if (!moduleName.trim()) return;
+
+    await updateModule({
+      ...module,
+      name: moduleName.trim(),
+      editing: false,
+    });
+  };
 
   return (
-    <li className="wd-module mb-5 overflow-hidden border border-neutral-400 p-0 text-xl">
-      <div className="wd-title flex items-center justify-between bg-neutral-200 p-3 ps-2">
+    <li className="wd-module mb-5">
+      <div className="wd-title flex items-center gap-2 border border-neutral-300 bg-neutral-200 p-3 font-semibold">
+        <BsGripVertical className="text-xl" />
+        <FaCaretDown />
+
         {module.editing ? (
           <input
-            className="w-1/2 rounded border border-neutral-300 px-2 py-1 text-base"
-            defaultValue={module.name}
+            id="wd-module-name"
+            className="flex-1 rounded border border-neutral-400 bg-white p-2 font-normal"
+            value={moduleName}
+            autoFocus
             onChange={(e) =>
-              updateModule({
-                ...module,
-                name: e.target.value,
-              })
+              setModuleName(e.target.value)
             }
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                updateModule({
-                  ...module,
-                  editing: false,
-                });
+                void saveModule();
               }
             }}
           />
         ) : (
-          <span>{module.name}</span>
+          <span className="flex-1">
+            {module.name}
+          </span>
         )}
 
-        <ModuleControlButtons moduleId={module._id} />
+        <ModuleControlButtons
+          moduleId={module._id}
+          deleteModule={deleteModule}
+          editModule={() => {
+            setModuleName(module.name);
+            editModule(module._id);
+          }}
+        />
       </div>
 
-      <ul className="wd-lessons m-0 list-none p-0">
-        {module.lessons?.map((lesson) => (
-          <Lesson
-            key={lesson._id}
-            title={lesson.name}
-          />
-        ))}
-      </ul>
+      {module.lessons && (
+        <ul className="wd-lessons m-0 list-none p-0">
+          {module.lessons.map((lesson) => (
+            <li
+              key={lesson._id}
+              className="wd-lesson flex items-center gap-3 border border-t-0 border-neutral-300 border-l-4 border-l-green-600 bg-white p-3"
+            >
+              <BsGripVertical className="text-xl" />
+
+              <IoDocumentTextOutline
+                className="text-xl text-green-700"
+              />
+
+              <span className="font-medium">
+                {lesson.name}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   );
 }

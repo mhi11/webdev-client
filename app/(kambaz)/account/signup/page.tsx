@@ -1,36 +1,33 @@
-
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAccountContext } from "../AccountContext";
+import * as client from "../client";
 
 export default function Signup() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-
-  const { setCurrentUser } = useAccountContext();
   const router = useRouter();
 
-  const signup = () => {
-    if (!username.trim() || !password.trim()) return;
+  const { setCurrentUser } = useAccountContext();
 
-    setCurrentUser({
-      _id: crypto.randomUUID(),
-      username: username.trim(),
-      password,
-      firstName: "",
-      lastName: "",
-      email: "",
-      role: "STUDENT",
-      loginId: "",
-      section: "",
-      lastActivity: "",
-      totalActivity: "",
-    });
+  const [user, setUser] = useState({
+    username: "",
+    password: "",
+    firstName: "",
+    lastName: "",
+    role: "STUDENT",
+  });
 
-    router.push("/account/profile");
+  const signup = async () => {
+    try {
+      const current = await client.signup(user);
+
+      setCurrentUser(current);
+      router.push("/account/profile");
+    } catch {
+      alert("Unable to sign up. Username may already be in use.");
+    }
   };
 
   return (
@@ -43,8 +40,13 @@ export default function Signup() {
         id="wd-username"
         placeholder="username"
         className="mb-2 w-full rounded border border-neutral-300 p-2"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
+        value={user.username}
+        onChange={(e) =>
+          setUser({
+            ...user,
+            username: e.target.value,
+          })
+        }
       />
 
       <input
@@ -52,8 +54,13 @@ export default function Signup() {
         placeholder="password"
         type="password"
         className="mb-3 w-full rounded border border-neutral-300 p-2"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        value={user.password}
+        onChange={(e) =>
+          setUser({
+            ...user,
+            password: e.target.value,
+          })
+        }
       />
 
       <button

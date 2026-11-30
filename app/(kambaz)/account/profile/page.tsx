@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -7,15 +6,35 @@ import {
   useAccountContext,
   type User,
 } from "../AccountContext";
+import * as client from "../client";
 
 export default function Profile() {
   const { currentUser, setCurrentUser } = useAccountContext();
   const [profile, setProfile] = useState<User | null>(currentUser);
   const router = useRouter();
 
-  const signout = () => {
-    setCurrentUser(null);
-    router.push("/account/signin");
+  const updateProfile = async () => {
+    if (!profile) return;
+
+    try {
+      const updatedUser = await client.updateUser(profile);
+
+      setCurrentUser(updatedUser);
+      setProfile(updatedUser);
+    } catch {
+      alert("Unable to update profile");
+    }
+  };
+
+  const signout = async () => {
+    try {
+      await client.signout();
+
+      setCurrentUser(null);
+      router.push("/account/signin");
+    } catch {
+      alert("Unable to sign out");
+    }
   };
 
   if (!currentUser) {
@@ -117,9 +136,18 @@ export default function Profile() {
 
       <button
         type="button"
+        onClick={updateProfile}
+        id="wd-update-profile-btn"
+        className="mb-2 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white"
+      >
+        Save
+      </button>
+
+      <button
+        type="button"
         onClick={signout}
         id="wd-signout-btn"
-        className="rounded bg-red-600 px-4 py-2 font-medium text-white"
+        className="w-full rounded bg-red-600 px-4 py-2 font-medium text-white"
       >
         Sign out
       </button>

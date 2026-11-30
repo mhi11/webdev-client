@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "start": "tsx index.ts",
+    "dev": "nodemon --exec tsx index.ts"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.14.0",
+    "axios": "^1.21.1",
     "next": "16.3.5",
     "react": "19.2.8",
     "react-dom": "19.2.8",

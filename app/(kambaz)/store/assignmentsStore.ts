@@ -1,4 +1,3 @@
-
 "use client";
 
 import { create } from "zustand";
@@ -10,29 +9,22 @@ export type Assignment = (typeof assignmentsJson)[number] & {
 
 type AssignmentsStore = {
   assignments: Assignment[];
-
-  addAssignment: (
-    assignment: Omit<Assignment, "_id">
-  ) => void;
-
+  setAssignments: (assignments: Assignment[]) => void;
+  addAssignment: (assignment: Assignment) => void;
   deleteAssignment: (assignmentId: string) => void;
-
   updateAssignment: (assignment: Assignment) => void;
 };
 
-export const useAssignmentsStore = create<AssignmentsStore>(
-  (set) => ({
-    assignments: assignmentsJson,
+export const useAssignmentsStore =
+  create<AssignmentsStore>((set) => ({
+    assignments: [],
+
+    setAssignments: (assignments) =>
+      set({ assignments }),
 
     addAssignment: (assignment) =>
       set((state) => ({
-        assignments: [
-          ...state.assignments,
-          {
-            ...assignment,
-            _id: crypto.randomUUID(),
-          },
-        ],
+        assignments: [...state.assignments, assignment],
       })),
 
     deleteAssignment: (assignmentId) =>
@@ -48,5 +40,4 @@ export const useAssignmentsStore = create<AssignmentsStore>(
           a._id === assignment._id ? assignment : a
         ),
       })),
-  })
-);
+  }));

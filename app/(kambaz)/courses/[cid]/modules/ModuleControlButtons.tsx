@@ -1,43 +1,54 @@
+"use client";
 
-import {
-  FaCheckCircle,
-  FaPencilAlt,
-  FaTrash,
-} from "react-icons/fa";
-import { BsPlus } from "react-icons/bs";
+import { FaPencilAlt, FaTrash } from "react-icons/fa";
+import { FaPlus } from "react-icons/fa6";
 import { IoEllipsisVertical } from "react-icons/io5";
-import { useModulesStore } from "../../../store/modulesStore";
+import { BsCheckCircleFill } from "react-icons/bs";
 
 export default function ModuleControlButtons({
   moduleId,
+  deleteModule,
+  editModule,
 }: {
   moduleId: string;
+  deleteModule: (moduleId: string) => Promise<void>;
+  editModule: (moduleId: string) => void;
 }) {
-  const deleteModule = useModulesStore(
-    (state) => state.deleteModule
-  );
-
-  const editModule = useModulesStore(
-    (state) => state.editModule
-  );
-
   return (
-    <div className="flex items-center gap-2">
-      <FaPencilAlt
-        className="cursor-pointer text-blue-600"
+    <div className="ml-auto flex items-center gap-3">
+      <button
+        id="wd-edit-module-btn"
+        type="button"
+        aria-label="Edit module"
         onClick={() => editModule(moduleId)}
-        title="Edit module"
-      />
+      >
+        <FaPencilAlt className="text-neutral-600 hover:text-blue-600" />
+      </button>
 
-      <FaTrash
-        className="cursor-pointer text-red-600"
-        onClick={() => deleteModule(moduleId)}
-        title="Delete module"
-      />
+      <button
+        id="wd-delete-module-btn"
+        type="button"
+        aria-label="Delete module"
+        onClick={() => void deleteModule(moduleId)}
+      >
+        <FaTrash className="text-red-600" />
+      </button>
 
-      <FaCheckCircle className="text-green-600" />
-      <BsPlus className="text-3xl" />
-      <IoEllipsisVertical className="text-xl" />
+      <BsCheckCircleFill className="text-green-600" />
+
+      <button
+        type="button"
+        aria-label="Add item"
+      >
+        <FaPlus />
+      </button>
+
+      <button
+        type="button"
+        aria-label="More module options"
+      >
+        <IoEllipsisVertical />
+      </button>
     </div>
   );
 }
