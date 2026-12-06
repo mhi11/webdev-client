@@ -21,6 +21,9 @@ export default function Labs() {
                 <Link href="/labs/lab5">Lab 5</Link>
             </li>
             <li>
+                <Link href="/labs/lab6">Lab 6</Link>
+            </li>
+            <li>
                 <a
                     href="https://github.com/mhi11/webdev-client"
                     id="wd-github"
@@ -44,7 +47,7 @@ export default function Labs() {
             <li>
                 <a
                     id="wd-render"
-                    href="https://webdev-server-cl8v.onrender.com"
+                    href={process.env.NEXT_PUBLIC_HTTP_SERVER}
                     target="_blank"
                     rel="noopener noreferrer"
                 >

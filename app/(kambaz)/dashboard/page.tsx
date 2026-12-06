@@ -10,34 +10,19 @@ import {
 } from "../store/coursesStore";
 
 import { useAccountContext } from "../account/AccountContext";
-
 import { useEnrollmentsStore } from "../store/enrollmentsStore";
 
 import * as client from "../courses/client";
 
 export default function Dashboard() {
-  // Courses store
   const courses = useCoursesStore(
     (state) => state.courses
-  );
-
-  const addCourse = useCoursesStore(
-    (state) => state.addCourse
-  );
-
-  const updateCourse = useCoursesStore(
-    (state) => state.updateCourse
-  );
-
-  const deleteCourse = useCoursesStore(
-    (state) => state.deleteCourse
   );
 
   const setCourses = useCoursesStore(
     (state) => state.setCourses
   );
 
-  // Enrollment store
   const enrollments = useEnrollmentsStore(
     (state) => state.enrollments
   );
@@ -46,51 +31,56 @@ export default function Dashboard() {
     (state) => state.setEnrollments
   );
 
-  const enroll = useEnrollmentsStore(
-    (state) => state.enroll
-  );
-
-  const unenroll = useEnrollmentsStore(
-    (state) => state.unenroll
-  );
-
-  // Local state
   const [course, setCourse] =
     useState<Course>(emptyCourse);
 
   const [showAllCourses, setShowAllCourses] =
     useState(false);
 
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] =
+    useState(false);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] =
+    useState(true);
 
-  const { currentUser } = useAccountContext();
+  const { currentUser } =
+    useAccountContext();
 
-  // Determine whether the current user is enrolled
-  const isEnrolled = (courseId: string) =>
+  const isEnrolled = (
+    courseId: string
+  ) =>
     currentUser
       ? enrollments.some(
-          (e) =>
-            e.user === currentUser._id &&
-            e.course === courseId
+          (enrollment) =>
+            enrollment.user === currentUser._id &&
+            enrollment.course === courseId
         )
       : false;
 
-  // Retrieve courses and enrollments from Express
+  const reload = async () => {
+    const [courseData, enrollmentData] =
+      await Promise.all([
+        client.fetchAllCourses(),
+        client.findMyEnrollments(),
+      ]);
+
+    setCourses(courseData);
+    setEnrollments(enrollmentData);
+  };
+
+  // Load the database-backed data when the user changes
   useEffect(() => {
     let cancelled = false;
 
-    const loadData = async () => {
-      setLoading(true);
+    Promise.resolve()
+      .then(async () => {
+        if (cancelled) return;
 
-      try {
+        setLoading(true);
+
         if (!currentUser) {
-          if (!cancelled) {
-            setCourses([]);
-            setEnrollments([]);
-          }
-
+          setCourses([]);
+          setEnrollments([]);
           return;
         }
 
@@ -104,7 +94,8 @@ export default function Dashboard() {
           setCourses(courseData);
           setEnrollments(enrollmentData);
         }
-      } catch (error) {
+      })
+      .catch((error) => {
         console.error(
           "Unable to retrieve dashboard data",
           error
@@ -114,21 +105,22 @@ export default function Dashboard() {
           setCourses([]);
           setEnrollments([]);
         }
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) {
           setLoading(false);
         }
-      }
-    };
-
-    void loadData();
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [currentUser, setCourses, setEnrollments]);
+  }, [
+    currentUser,
+    setCourses,
+    setEnrollments,
+  ]);
 
-  // Filter the courses displayed on the Dashboard
   const visibleCourses =
     !currentUser
       ? []
@@ -145,24 +137,18 @@ export default function Dashboard() {
     try {
       setBusy(true);
 
-      const newCourse =
-        await client.createCourse(course);
+      await client.createCourse(course);
 
-      addCourse(newCourse);
+      await reload();
 
-      // The backend automatically enrolls the creator
-      const updatedEnrollments =
-        await client.findMyEnrollments();
-
-      setEnrollments(updatedEnrollments);
+      setCourse(emptyCourse);
     } catch (error) {
       console.error(
-        "Unable to create course or refresh enrollments",
+        "Unable to create course",
         error
       );
-      alert(
-        "Unable to complete course creation. Refresh to check the saved data."
-      );
+
+      alert("Unable to create course");
     } finally {
       setBusy(false);
     }
@@ -170,17 +156,26 @@ export default function Dashboard() {
 
   // Update a course
   const onUpdateCourse = async () => {
-    if (!currentUser || busy) return;
+    if (
+      !currentUser ||
+      busy ||
+      !course._id
+    ) {
+      return;
+    }
 
     try {
       setBusy(true);
 
-      const updatedCourse =
-        await client.updateCourse(course);
+      await client.updateCourse(course);
 
-      updateCourse(updatedCourse);
+      await reload();
     } catch (error) {
-      console.error("Unable to update course", error);
+      console.error(
+        "Unable to update course",
+        error
+      );
+
       alert("Unable to update course");
     } finally {
       setBusy(false);
@@ -188,19 +183,29 @@ export default function Dashboard() {
   };
 
   // Delete a course
-  const onDeleteCourse = async (courseId: string) => {
+  const onDeleteCourse = async (
+    courseId: string
+  ) => {
     if (!currentUser || busy) return;
 
     try {
       setBusy(true);
 
-      await client.deleteCourse(courseId);
+      await client.deleteCourse(
+        courseId
+      );
 
-      deleteCourse(courseId);
+      await reload();
 
-      unenroll(currentUser._id, courseId);
+      if (course._id === courseId) {
+        setCourse(emptyCourse);
+      }
     } catch (error) {
-      console.error("Unable to delete course", error);
+      console.error(
+        "Unable to delete course",
+        error
+      );
+
       alert("Unable to delete course");
     } finally {
       setBusy(false);
@@ -208,18 +213,25 @@ export default function Dashboard() {
   };
 
   // Enroll in a course
-  const onEnroll = async (courseId: string) => {
+  const onEnroll = async (
+    courseId: string
+  ) => {
     if (!currentUser || busy) return;
 
     try {
       setBusy(true);
 
-      const enrollment =
-        await client.enrollInCourse(courseId);
+      await client.enrollInCourse(
+        courseId
+      );
 
-      enroll(enrollment);
+      await reload();
     } catch (error) {
-      console.error("Unable to enroll", error);
+      console.error(
+        "Unable to enroll",
+        error
+      );
+
       alert("Unable to enroll in course");
     } finally {
       setBusy(false);
@@ -227,17 +239,25 @@ export default function Dashboard() {
   };
 
   // Unenroll from a course
-  const onUnenroll = async (courseId: string) => {
+  const onUnenroll = async (
+    courseId: string
+  ) => {
     if (!currentUser || busy) return;
 
     try {
       setBusy(true);
 
-      await client.unenrollFromCourse(courseId);
+      await client.unenrollFromCourse(
+        courseId
+      );
 
-      unenroll(currentUser._id, courseId);
+      await reload();
     } catch (error) {
-      console.error("Unable to unenroll", error);
+      console.error(
+        "Unable to unenroll",
+        error
+      );
+
       alert("Unable to unenroll from course");
     } finally {
       setBusy(false);
@@ -276,7 +296,7 @@ export default function Dashboard() {
           id="wd-add-new-course-click"
           disabled={busy || loading}
           className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
-          onClick={onAddCourse}
+          onClick={() => void onAddCourse()}
         >
           Add
         </button>
@@ -286,7 +306,7 @@ export default function Dashboard() {
           id="wd-update-course-click"
           disabled={busy || loading}
           className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium disabled:opacity-50"
-          onClick={onUpdateCourse}
+          onClick={() => void onUpdateCourse()}
         >
           Update
         </button>
@@ -346,7 +366,9 @@ export default function Dashboard() {
 
       <h2 id="wd-dashboard-published">
         Published Courses (
-          {loading ? 0 : visibleCourses.length}
+          {loading
+            ? 0
+            : visibleCourses.length}
         )
       </h2>
 
@@ -362,44 +384,57 @@ export default function Dashboard() {
         id="wd-dashboard-courses"
         className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
       >
-        {!loading && visibleCourses.map((c) => {
-          const enrolled = isEnrolled(c._id);
+        {!loading &&
+          visibleCourses.map((c) => {
+            const enrolled =
+              isEnrolled(c._id);
 
-          return (
-            <div key={c._id}>
+            return (
+              <div key={c._id}>
 
-              <CourseCard
-                course={c}
-                onEdit={() => setCourse(c)}
-                onDelete={() =>
-                  void onDeleteCourse(c._id)
-                }
-              />
+                <CourseCard
+                  course={c}
+                  onEdit={() =>
+                    setCourse(c)
+                  }
+                  onDelete={() =>
+                    void onDeleteCourse(
+                      c._id
+                    )
+                  }
+                />
 
-              {currentUser && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    if (enrolled) {
-                      void onUnenroll(c._id);
-                    } else {
-                      void onEnroll(c._id);
-                    }
-                  }}
-                  className={`mt-2 w-full rounded px-4 py-2 font-medium text-white disabled:opacity-50 ${
-                    enrolled
-                      ? "bg-red-600"
-                      : "bg-green-600"
-                  }`}
-                >
-                  {enrolled ? "Unenroll" : "Enroll"}
-                </button>
-              )}
+                {currentUser && (
+                  <button
+                    id="wd-enrollment-click"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (enrolled) {
+                        void onUnenroll(
+                          c._id
+                        );
+                      } else {
+                        void onEnroll(
+                          c._id
+                        );
+                      }
+                    }}
+                    className={`mt-2 w-full rounded px-4 py-2 font-medium text-white disabled:opacity-50 ${
+                      enrolled
+                        ? "bg-red-600"
+                        : "bg-green-600"
+                    }`}
+                  >
+                    {enrolled
+                      ? "Unenroll"
+                      : "Enroll"}
+                  </button>
+                )}
 
-            </div>
-          );
-        })}
+              </div>
+            );
+          })}
       </div>
     </div>
   );

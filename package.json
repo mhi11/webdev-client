@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "dev": "next dev",
     "build": "next build",
-    "lint": "eslint",
-    "start": "tsx index.ts",
-    "dev": "nodemon --exec tsx index.ts"
+    "start": "next start",
+    "lint": "eslint"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.14.0",

@@ -2,27 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { FaUserCircle } from "react-icons/fa";
-import { FaPlus, FaPencilAlt, FaTrash } from "react-icons/fa";
+import { FaPlus } from "react-icons/fa";
 
 import { useAccountContext } from "../../../../account/AccountContext";
+import type { User } from "../../../../account/users/page";
+
 import * as client from "../../../client";
+import PeopleTable from "../Table";
 
-type Person = {
-  _id: string;
-  username: string;
-  firstName: string;
-  lastName: string;
-  email?: string;
-  role: string;
-  section?: string;
-  lastActivity?: string;
-  totalActivity?: string;
-  password?: string;
-};
-
-const emptyPerson: Person = {
-  _id: "",
+const emptyPerson = {
   username: "",
   password: "",
   firstName: "",
@@ -31,144 +19,143 @@ const emptyPerson: Person = {
   role: "STUDENT",
 };
 
-export default function PeopleTable() {
-  const { cid } = useParams<{ cid: string }>();
+export default function PeopleTablePage() {
+  const { cid } =
+    useParams<{ cid: string }>();
 
-  const { currentUser } = useAccountContext();
+  const { currentUser } =
+    useAccountContext();
 
-  const [users, setUsers] = useState<Person[]>([]);
-  const [person, setPerson] = useState<Person>(emptyPerson);
-  const [showEditor, setShowEditor] = useState(false);
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [users, setUsers] =
+    useState<User[]>([]);
 
-  const canEdit = currentUser?.role === "FACULTY";
+  const [person, setPerson] =
+    useState(emptyPerson);
 
-  // Retrieve users enrolled in this course
+  const [showEditor, setShowEditor] =
+    useState(false);
+
+  const [search, setSearch] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [saving, setSaving] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  const canEdit =
+    currentUser?.role === "FACULTY" ||
+    currentUser?.role === "ADMIN";
+
+  const fetchUsers = async () => {
+    try {
+      const enrolled =
+        await client.findUsersForCourse(
+          cid
+        );
+
+      setUsers(enrolled);
+      setError("");
+    } catch (error) {
+      console.error(
+        "Unable to retrieve users",
+        error
+      );
+
+      setError(
+        "Unable to retrieve users"
+      );
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
 
-    const loadUsers = async () => {
-      setLoading(true);
-
-      try {
-        const data = await client.findUsersForCourse(cid);
-
+    client
+      .findUsersForCourse(cid)
+      .then((enrolled) => {
         if (!cancelled) {
-          setUsers(data);
+          setUsers(enrolled);
           setError("");
         }
-      } catch (error) {
-        console.error("Unable to retrieve users", error);
+      })
+      .catch((error) => {
+        console.error(
+          "Unable to retrieve users",
+          error
+        );
 
         if (!cancelled) {
           setUsers([]);
-          setError("Unable to retrieve users");
+
+          setError(
+            "Unable to retrieve users"
+          );
         }
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) {
           setLoading(false);
         }
-      }
-    };
-
-    void loadUsers();
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [cid, currentUser]);
+  }, [cid]);
 
-  // Filter users by name or username
-  const visibleUsers = users.filter((user) =>
-    `${user.firstName} ${user.lastName} ${user.username}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
+  const visibleUsers =
+    users.filter((user) =>
+      `${user.firstName} ${user.lastName} ${user.username}`
+        .toLowerCase()
+        .includes(search.toLowerCase())
+    );
 
-  // Open the creation form
   const onAddUser = () => {
     setPerson({ ...emptyPerson });
     setShowEditor(true);
   };
 
-  // Open the editing form
-  const onEditUser = (user: Person) => {
-    setPerson({ ...user });
-    setShowEditor(true);
-  };
-
-  // Create or update a user
   const onSaveUser = async () => {
     if (!canEdit || saving) return;
 
     if (
       !person.username.trim() ||
+      !person.password.trim() ||
       !person.firstName.trim() ||
       !person.lastName.trim()
     ) {
-      alert("Please complete the required fields");
-      return;
-    }
+      alert(
+        "Please complete the required fields"
+      );
 
-    if (!person._id && !person.password?.trim()) {
-      alert("Please enter a password");
       return;
     }
 
     try {
       setSaving(true);
 
-      if (person._id) {
-        const updated = await client.updateUser(person);
+      await client.createUserForCourse(
+        cid,
+        person
+      );
 
-        setUsers((users) =>
-          users.map((user) =>
-            user._id === updated._id ? updated : user
-          )
-        );
-      } else {
-        const created = await client.createUserForCourse(
-          cid,
-          person
-        );
-
-        setUsers((users) => [...users, created]);
-      }
+      await fetchUsers();
 
       setShowEditor(false);
+
       setPerson({ ...emptyPerson });
     } catch (error) {
-      console.error("Unable to save user", error);
-      alert("Unable to save user");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Delete a user
-  const onDeleteUser = async (userId: string) => {
-    if (!canEdit || saving) return;
-
-    const confirmed = window.confirm(
-      "Delete this user account and all of its enrollments?"
-    );
-
-    if (!confirmed) return;
-
-    try {
-      setSaving(true);
-
-      await client.deleteUser(userId);
-
-      setUsers((users) =>
-        users.filter((user) => user._id !== userId)
+      console.error(
+        "Unable to create user",
+        error
       );
-    } catch (error) {
-      console.error("Unable to delete user", error);
-      alert("Unable to delete user");
+
+      alert("Unable to create user");
     } finally {
       setSaving(false);
     }
@@ -178,6 +165,7 @@ export default function PeopleTable() {
     <div id="wd-people">
 
       {/* Toolbar */}
+
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 
         <input
@@ -185,7 +173,9 @@ export default function PeopleTable() {
           placeholder="Search People"
           className="w-full max-w-sm rounded border border-neutral-300 px-3 py-2"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) =>
+            setSearch(e.target.value)
+          }
         />
 
         {canEdit && (
@@ -200,27 +190,31 @@ export default function PeopleTable() {
             People
           </button>
         )}
+
       </div>
 
-      {/* User editor */}
+      {/* Faculty and administrator creation form */}
+
       {canEdit && showEditor && (
         <div className="mb-5 rounded-lg border border-neutral-300 bg-neutral-50 p-4">
 
           <h3 className="mb-4 text-lg font-semibold">
-            {person._id ? "Edit User" : "Add User"}
+            Add User
           </h3>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 
             <label className="block">
               First Name
+
               <input
                 className="mt-1 block w-full rounded border p-2"
                 value={person.firstName}
                 onChange={(e) =>
                   setPerson({
                     ...person,
-                    firstName: e.target.value,
+                    firstName:
+                      e.target.value,
                   })
                 }
               />
@@ -228,13 +222,15 @@ export default function PeopleTable() {
 
             <label className="block">
               Last Name
+
               <input
                 className="mt-1 block w-full rounded border p-2"
                 value={person.lastName}
                 onChange={(e) =>
                   setPerson({
                     ...person,
-                    lastName: e.target.value,
+                    lastName:
+                      e.target.value,
                   })
                 }
               />
@@ -242,13 +238,15 @@ export default function PeopleTable() {
 
             <label className="block">
               Username
+
               <input
                 className="mt-1 block w-full rounded border p-2"
                 value={person.username}
                 onChange={(e) =>
                   setPerson({
                     ...person,
-                    username: e.target.value,
+                    username:
+                      e.target.value,
                   })
                 }
               />
@@ -256,38 +254,41 @@ export default function PeopleTable() {
 
             <label className="block">
               Email
+
               <input
                 type="email"
                 className="mt-1 block w-full rounded border p-2"
-                value={person.email ?? ""}
+                value={person.email}
                 onChange={(e) =>
                   setPerson({
                     ...person,
-                    email: e.target.value,
+                    email:
+                      e.target.value,
                   })
                 }
               />
             </label>
 
-            {!person._id && (
-              <label className="block">
-                Password
-                <input
-                  type="password"
-                  className="mt-1 block w-full rounded border p-2"
-                  value={person.password ?? ""}
-                  onChange={(e) =>
-                    setPerson({
-                      ...person,
-                      password: e.target.value,
-                    })
-                  }
-                />
-              </label>
-            )}
+            <label className="block">
+              Password
+
+              <input
+                type="password"
+                className="mt-1 block w-full rounded border p-2"
+                value={person.password}
+                onChange={(e) =>
+                  setPerson({
+                    ...person,
+                    password:
+                      e.target.value,
+                  })
+                }
+              />
+            </label>
 
             <label className="block">
               Role
+
               <input
                 className="mt-1 block w-full rounded border bg-neutral-100 p-2"
                 value={person.role}
@@ -304,7 +305,9 @@ export default function PeopleTable() {
               disabled={saving}
               onClick={() => {
                 setShowEditor(false);
-                setPerson({ ...emptyPerson });
+                setPerson({
+                  ...emptyPerson,
+                });
               }}
               className="rounded border bg-white px-4 py-2"
             >
@@ -314,15 +317,22 @@ export default function PeopleTable() {
             <button
               type="button"
               disabled={saving}
-              onClick={() => void onSaveUser()}
+              onClick={() =>
+                void onSaveUser()
+              }
               className="rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50"
             >
-              {saving ? "Saving..." : "Save"}
+              {saving
+                ? "Saving..."
+                : "Save"}
             </button>
 
           </div>
+
         </div>
       )}
+
+      {/* Loading and error states */}
 
       {loading && (
         <p className="p-3 text-neutral-500">
@@ -336,102 +346,16 @@ export default function PeopleTable() {
         </p>
       )}
 
-      {/* People table */}
-      <div className="overflow-x-auto">
-        <table
-          id="wd-people-table"
-          className="w-full border-collapse text-left"
-        >
-          <thead>
-            <tr className="border-b-2 border-neutral-300">
-              <th className="p-3">Name</th>
-              <th className="p-3">Login ID</th>
-              <th className="p-3">Section</th>
-              <th className="p-3">Role</th>
-              <th className="p-3">Last Activity</th>
-              <th className="p-3">Total Activity</th>
+      {/* Reusable People Table */}
 
-              {canEdit && (
-                <th className="p-3">Actions</th>
-              )}
-            </tr>
-          </thead>
-
-          <tbody>
-            {!loading &&
-              visibleUsers.map((user) => (
-                <tr
-                  key={user._id}
-                  className="wd-person border-b border-neutral-200 hover:bg-neutral-50"
-                >
-
-                  <td className="p-3">
-                    <div className="flex items-center gap-3">
-
-                      <FaUserCircle className="text-4xl text-neutral-400" />
-
-                      <span className="font-medium text-red-700">
-                        {user.firstName} {user.lastName}
-                      </span>
-
-                    </div>
-                  </td>
-
-                  <td className="p-3">
-                    {user.username}
-                  </td>
-
-                  <td className="p-3">
-                    {user.section || "—"}
-                  </td>
-
-                  <td className="p-3">
-                    {user.role}
-                  </td>
-
-                  <td className="p-3">
-                    {user.lastActivity || "—"}
-                  </td>
-
-                  <td className="p-3">
-                    {user.totalActivity || "—"}
-                  </td>
-
-                  {canEdit && (
-                    <td className="p-3">
-                      {user.role === "STUDENT" && (
-                        <div className="flex items-center gap-3">
-
-                          <button
-                            type="button"
-                            aria-label={`Edit ${user.firstName}`}
-                            disabled={saving}
-                            onClick={() => onEditUser(user)}
-                          >
-                            <FaPencilAlt className="text-blue-600" />
-                          </button>
-
-                          <button
-                            type="button"
-                            aria-label={`Delete ${user.firstName}`}
-                            disabled={saving}
-                            onClick={() =>
-                              void onDeleteUser(user._id)
-                            }
-                          >
-                            <FaTrash className="text-red-600" />
-                          </button>
-
-                        </div>
-                      )}
-                    </td>
-                  )}
-
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
+      {!loading && !error && (
+        <PeopleTable
+          users={visibleUsers}
+          fetchUsers={() =>
+            void fetchUsers()
+          }
+        />
+      )}
 
       {!loading &&
         !error &&
