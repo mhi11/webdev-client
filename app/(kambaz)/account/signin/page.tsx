@@ -77,6 +77,22 @@ export default function Signin() {
       >
         Sign up
       </Link>
+
+      {/* Final Project Information */}
+
+      <div className="mt-6 border-t border-neutral-200 pt-4">
+        <Link
+          href="/final-project"
+          id="wd-final-project-link"
+          className="font-medium text-red-700 hover:underline"
+        >
+          Final Project Information
+        </Link>
+
+        <p className="mt-1 text-sm text-neutral-500">
+          Team members, GitHub repositories, and deployment links.
+        </p>
+      </div>
     </div>
   );
 }
