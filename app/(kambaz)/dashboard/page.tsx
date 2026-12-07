@@ -46,6 +46,13 @@ export default function Dashboard() {
   const { currentUser } =
     useAccountContext();
 
+  const canEdit =
+    currentUser?.role === "FACULTY" ||
+    currentUser?.role === "ADMIN";
+
+  const canEnroll =
+    currentUser?.role === "STUDENT";
+
   const isEnrolled = (
     courseId: string
   ) =>
@@ -68,7 +75,8 @@ export default function Dashboard() {
     setEnrollments(enrollmentData);
   };
 
-  // Load the database-backed data when the user changes
+  // Retrieve dashboard data when the user changes.
+
   useEffect(() => {
     let cancelled = false;
 
@@ -124,15 +132,16 @@ export default function Dashboard() {
   const visibleCourses =
     !currentUser
       ? []
-      : showAllCourses
+      : showAllCourses && canEnroll
         ? courses
         : courses.filter(
             (c) => isEnrolled(c._id)
           );
 
-  // Create a course
+  // ==================== CREATE COURSE ====================
+
   const onAddCourse = async () => {
-    if (!currentUser || busy) return;
+    if (!canEdit || busy) return;
 
     try {
       setBusy(true);
@@ -154,10 +163,11 @@ export default function Dashboard() {
     }
   };
 
-  // Update a course
+  // ==================== UPDATE COURSE ====================
+
   const onUpdateCourse = async () => {
     if (
-      !currentUser ||
+      !canEdit ||
       busy ||
       !course._id
     ) {
@@ -182,18 +192,25 @@ export default function Dashboard() {
     }
   };
 
-  // Delete a course
+  // ==================== DELETE COURSE ====================
+
   const onDeleteCourse = async (
     courseId: string
   ) => {
-    if (!currentUser || busy) return;
+    if (!canEdit || busy) return;
+
+    if (
+      !window.confirm(
+        "Delete this course and all of its content?"
+      )
+    ) {
+      return;
+    }
 
     try {
       setBusy(true);
 
-      await client.deleteCourse(
-        courseId
-      );
+      await client.deleteCourse(courseId);
 
       await reload();
 
@@ -212,18 +229,17 @@ export default function Dashboard() {
     }
   };
 
-  // Enroll in a course
+  // ==================== ENROLL ====================
+
   const onEnroll = async (
     courseId: string
   ) => {
-    if (!currentUser || busy) return;
+    if (!canEnroll || busy) return;
 
     try {
       setBusy(true);
 
-      await client.enrollInCourse(
-        courseId
-      );
+      await client.enrollInCourse(courseId);
 
       await reload();
     } catch (error) {
@@ -238,11 +254,12 @@ export default function Dashboard() {
     }
   };
 
-  // Unenroll from a course
+  // ==================== UNENROLL ====================
+
   const onUnenroll = async (
     courseId: string
   ) => {
-    if (!currentUser || busy) return;
+    if (!canEnroll || busy) return;
 
     try {
       setBusy(true);
@@ -266,13 +283,12 @@ export default function Dashboard() {
 
   return (
     <div id="wd-dashboard">
-
       <div className="flex items-center justify-between">
         <h1 id="wd-dashboard-title">
           Dashboard
         </h1>
 
-        {currentUser && (
+        {canEnroll && (
           <button
             id="wd-enrollments-toggle"
             type="button"
@@ -281,95 +297,104 @@ export default function Dashboard() {
             }
             className="rounded bg-blue-600 px-4 py-2 font-medium text-white"
           >
-            Enrollments
+            {showAllCourses
+              ? "My Courses"
+              : "Enrollments"}
           </button>
         )}
       </div>
 
       <hr />
 
-      <h5 className="flex flex-wrap items-center gap-2">
-        New Course
+      {canEdit && (
+        <>
+          <h5 className="flex flex-wrap items-center gap-2">
+            New Course
 
-        <button
-          type="button"
-          id="wd-add-new-course-click"
-          disabled={busy || loading}
-          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
-          onClick={() => void onAddCourse()}
-        >
-          Add
-        </button>
+            <button
+              type="button"
+              id="wd-add-new-course-click"
+              disabled={busy || loading}
+              className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+              onClick={() => void onAddCourse()}
+            >
+              Add
+            </button>
 
-        <button
-          type="button"
-          id="wd-update-course-click"
-          disabled={busy || loading}
-          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium disabled:opacity-50"
-          onClick={() => void onUpdateCourse()}
-        >
-          Update
-        </button>
-      </h5>
+            <button
+              type="button"
+              id="wd-update-course-click"
+              disabled={busy || loading}
+              className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+              onClick={() => void onUpdateCourse()}
+            >
+              Update
+            </button>
+          </h5>
 
-      <input
-        className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        value={course.name}
-        onChange={(e) =>
-          setCourse({
-            ...course,
-            name: e.target.value,
-          })
-        }
-        id="wd-course-name"
-      />
+          <input
+            className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            value={course.name}
+            onChange={(e) =>
+              setCourse({
+                ...course,
+                name: e.target.value,
+              })
+            }
+            id="wd-course-name"
+            placeholder="Course name"
+          />
 
-      <textarea
-        className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        rows={3}
-        value={course.description}
-        onChange={(e) =>
-          setCourse({
-            ...course,
-            description: e.target.value,
-          })
-        }
-        id="wd-course-description"
-      />
+          <textarea
+            className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            rows={3}
+            value={course.description}
+            onChange={(e) =>
+              setCourse({
+                ...course,
+                description: e.target.value,
+              })
+            }
+            id="wd-course-description"
+            placeholder="Course description"
+          />
 
-      <input
-        className="mb-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        value={course.number}
-        onChange={(e) =>
-          setCourse({
-            ...course,
-            number: e.target.value,
-          })
-        }
-        id="wd-course-number"
-      />
+          <input
+            className="mb-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            value={course.number}
+            onChange={(e) =>
+              setCourse({
+                ...course,
+                number: e.target.value,
+              })
+            }
+            id="wd-course-number"
+            placeholder="Course number"
+          />
 
-      <input
-        type="date"
-        className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        value={course.startDate}
-        onChange={(e) =>
-          setCourse({
-            ...course,
-            startDate: e.target.value,
-          })
-        }
-        id="wd-course-start-date"
-      />
+          <input
+            type="date"
+            className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            value={course.startDate}
+            onChange={(e) =>
+              setCourse({
+                ...course,
+                startDate: e.target.value,
+              })
+            }
+            id="wd-course-start-date"
+          />
 
-      <hr />
+          <hr />
+        </>
+      )}
 
       <h2 id="wd-dashboard-published">
-        Published Courses (
-          {loading
-            ? 0
-            : visibleCourses.length}
-        )
+        {showAllCourses && canEnroll
+          ? "Available Courses"
+          : "Published Courses"}
+        {" "}
+        ({loading ? 0 : visibleCourses.length})
       </h2>
 
       <hr />
@@ -379,6 +404,15 @@ export default function Dashboard() {
           Loading courses...
         </p>
       )}
+
+      {!loading &&
+        visibleCourses.length === 0 && (
+          <p className="p-3 text-neutral-500">
+            {canEnroll
+              ? "No courses to display. Click Enrollments to browse available courses."
+              : "No courses to display."}
+          </p>
+        )}
 
       <div
         id="wd-dashboard-courses"
@@ -391,33 +425,28 @@ export default function Dashboard() {
 
             return (
               <div key={c._id}>
-
                 <CourseCard
                   course={c}
+                  canEdit={canEdit && enrolled}
+                  canOpen={enrolled}
                   onEdit={() =>
                     setCourse(c)
                   }
                   onDelete={() =>
-                    void onDeleteCourse(
-                      c._id
-                    )
+                    void onDeleteCourse(c._id)
                   }
                 />
 
-                {currentUser && (
+                {canEnroll && (
                   <button
                     id="wd-enrollment-click"
                     type="button"
                     disabled={busy}
                     onClick={() => {
                       if (enrolled) {
-                        void onUnenroll(
-                          c._id
-                        );
+                        void onUnenroll(c._id);
                       } else {
-                        void onEnroll(
-                          c._id
-                        );
+                        void onEnroll(c._id);
                       }
                     }}
                     className={`mt-2 w-full rounded px-4 py-2 font-medium text-white disabled:opacity-50 ${
@@ -431,7 +460,6 @@ export default function Dashboard() {
                       : "Enroll"}
                   </button>
                 )}
-
               </div>
             );
           })}

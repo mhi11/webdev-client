@@ -9,7 +9,8 @@ import * as client from "../client";
 export default function Signup() {
   const router = useRouter();
 
-  const { setCurrentUser } = useAccountContext();
+  const { setCurrentUser } =
+    useAccountContext();
 
   const [user, setUser] = useState({
     username: "",
@@ -26,12 +27,17 @@ export default function Signup() {
       setCurrentUser(current);
       router.push("/account/profile");
     } catch {
-      alert("Unable to sign up. Username may already be in use.");
+      alert(
+        "Unable to sign up. Username may already be in use."
+      );
     }
   };
 
   return (
-    <div id="wd-signup-screen" className="max-w-md">
+    <div
+      id="wd-signup-screen"
+      className="max-w-md"
+    >
       <h3 className="mb-3 text-2xl font-semibold">
         Sign up
       </h3>
@@ -62,6 +68,33 @@ export default function Signup() {
           })
         }
       />
+
+      <label
+        htmlFor="wd-role"
+        className="mb-1 block font-medium"
+      >
+        Account type
+      </label>
+
+      <select
+        id="wd-role"
+        className="mb-3 w-full rounded border border-neutral-300 p-2"
+        value={user.role}
+        onChange={(e) =>
+          setUser({
+            ...user,
+            role: e.target.value,
+          })
+        }
+      >
+        <option value="STUDENT">
+          Student
+        </option>
+
+        <option value="FACULTY">
+          Faculty
+        </option>
+      </select>
 
       <button
         type="button"

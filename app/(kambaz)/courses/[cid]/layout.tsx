@@ -1,14 +1,28 @@
-
 "use client";
 
-import { ReactNode, useState } from "react";
-import { useParams, redirect } from "next/navigation";
+import {
+  ReactNode,
+  useState,
+  useEffect,
+} from "react";
+
+import { useParams } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
+
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
-import { useEnrollmentsStore } from "../../store/enrollmentsStore";
-import { useAccountContext } from "../../account/AccountContext";
+
+import type {
+  Course,
+} from "../../store/coursesStore";
+
+import { findCourseById } from "../client";
+
+import Link from "next/link";
+
+import {
+  useAccountContext,
+} from "../../account/AccountContext";
 
 export default function CoursesLayout({
   children,
@@ -16,34 +30,86 @@ export default function CoursesLayout({
   children: ReactNode;
 }>) {
   const { cid } = useParams();
-  const courseId = typeof cid === "string" ? cid : "";
 
-  const courses = useCoursesStore(
-    (state) => state.courses
-  );
+  const courseId =
+    typeof cid === "string" ? cid : "";
 
-  const enrollments = useEnrollmentsStore(
-    (state) => state.enrollments
-  );
+  const [loaded, setLoaded] =
+    useState<{
+      key: string;
+      course?: Course;
+    } | null>(null);
 
-  const { currentUser } = useAccountContext();
+  const { currentUser } =
+    useAccountContext();
 
-  const course = courses.find(
-    (c) => c._id === courseId
-  );
+  const key =
+    `${currentUser?._id ?? ""}:${courseId}`;
 
-  const [showCourseNav, setShowCourseNav] = useState(true);
+  const course =
+    loaded?.key === key
+      ? loaded.course
+      : undefined;
 
-  const isEnrolled = currentUser
-    ? enrollments.some(
-        (enrollment) =>
-          enrollment.user === currentUser._id &&
-          enrollment.course === courseId
-      )
-    : false;
+  const [
+    showCourseNav,
+    setShowCourseNav,
+  ] = useState(true);
 
-  if (currentUser && !isEnrolled) {
-    redirect("/dashboard");
+  useEffect(() => {
+    let cancelled = false;
+
+    if (currentUser && courseId) {
+      findCourseById(courseId)
+        .then((data) => {
+          if (!cancelled) {
+            setLoaded({
+              key,
+              course: data,
+            });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setLoaded({ key });
+          }
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    key,
+    currentUser,
+    courseId,
+  ]);
+
+  if (!currentUser) {
+    return (
+      <Link href="/account/signin">
+        Sign in to view this course.
+      </Link>
+    );
+  }
+
+  if (loaded?.key !== key) {
+    return <p>Loading course...</p>;
+  }
+
+  if (!course) {
+    return (
+      <div>
+        <p>Course unavailable.</p>
+
+        <Link
+          href="/dashboard"
+          className="text-blue-600 underline"
+        >
+          Return to Dashboard
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -65,7 +131,9 @@ export default function CoursesLayout({
       <div className="flex gap-4">
         {showCourseNav ? (
           <div className="hidden w-[140px] shrink-0 md:block">
-            <CourseNavigation cid={courseId} />
+            <CourseNavigation
+              cid={courseId}
+            />
           </div>
         ) : null}
 

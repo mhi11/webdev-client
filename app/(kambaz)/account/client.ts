@@ -24,6 +24,9 @@ export const signin = async (credentials: {
 export const signup = async (user: {
   username: string;
   password: string;
+  role?: string;
+  firstName?: string;
+  lastName?: string;
 }) => {
   const response = await axiosWithCredentials.post(
     `${USERS_API}/signup`,
@@ -68,7 +71,9 @@ export const findAllUsers = async () => {
   return response.data;
 };
 
-export const findUsersByRole = async (role: string) => {
+export const findUsersByRole = async (
+  role: string
+) => {
   const response = await axiosWithCredentials.get(
     USERS_API,
     {
@@ -100,10 +105,13 @@ export const findUserById = async (id: string) => {
   return response.data;
 };
 
-export const deleteUser = async (userId: string) => {
-  const response = await axiosWithCredentials.delete(
-    `${USERS_API}/${userId}`
-  );
+export const deleteUser = async (
+  userId: string
+) => {
+  const response =
+    await axiosWithCredentials.delete(
+      `${USERS_API}/${userId}`
+    );
 
   return response.data;
 };

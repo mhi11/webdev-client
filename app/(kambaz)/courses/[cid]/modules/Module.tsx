@@ -1,10 +1,15 @@
 "use client";
 
 import { useState } from "react";
+
 import { BsGripVertical } from "react-icons/bs";
 import { FaCaretDown } from "react-icons/fa";
 import { IoDocumentTextOutline } from "react-icons/io5";
-import type { CourseModule } from "../../../store/modulesStore";
+
+import type {
+  CourseModule,
+} from "../../../store/modulesStore";
+
 import ModuleControlButtons from "./ModuleControlButtons";
 
 export default function Module({
@@ -12,16 +17,35 @@ export default function Module({
   deleteModule,
   editModule,
   updateModule,
+  canEdit = false,
 }: {
   module: CourseModule;
-  deleteModule: (moduleId: string) => Promise<void>;
-  editModule: (moduleId: string) => void;
-  updateModule: (module: CourseModule) => Promise<void>;
+  canEdit?: boolean;
+
+  deleteModule: (
+    moduleId: string
+  ) => Promise<void>;
+
+  editModule: (
+    moduleId: string
+  ) => void;
+
+  updateModule: (
+    module: CourseModule
+  ) => Promise<void>;
 }) {
-  const [moduleName, setModuleName] = useState(module.name);
+  const [
+    moduleName,
+    setModuleName,
+  ] = useState(module.name);
 
   const saveModule = async () => {
-    if (!moduleName.trim()) return;
+    if (
+      !canEdit ||
+      !moduleName.trim()
+    ) {
+      return;
+    }
 
     await updateModule({
       ...module,
@@ -34,9 +58,10 @@ export default function Module({
     <li className="wd-module mb-5">
       <div className="wd-title flex items-center gap-2 border border-neutral-300 bg-neutral-200 p-3 font-semibold">
         <BsGripVertical className="text-xl" />
+
         <FaCaretDown />
 
-        {module.editing ? (
+        {canEdit && module.editing ? (
           <input
             id="wd-module-name"
             className="flex-1 rounded border border-neutral-400 bg-white p-2 font-normal"
@@ -57,14 +82,16 @@ export default function Module({
           </span>
         )}
 
-        <ModuleControlButtons
-          moduleId={module._id}
-          deleteModule={deleteModule}
-          editModule={() => {
-            setModuleName(module.name);
-            editModule(module._id);
-          }}
-        />
+        {canEdit && (
+          <ModuleControlButtons
+            moduleId={module._id}
+            deleteModule={deleteModule}
+            editModule={() => {
+              setModuleName(module.name);
+              editModule(module._id);
+            }}
+          />
+        )}
       </div>
 
       {module.lessons && (
